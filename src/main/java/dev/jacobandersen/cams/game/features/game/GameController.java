@@ -1,6 +1,9 @@
 package dev.jacobandersen.cams.game.features.game;
 
-import dev.jacobandersen.cams.game.config.WsConfig;
+import com.corundumstudio.socketio.AckRequest;
+import com.corundumstudio.socketio.SocketIOClient;
+import com.corundumstudio.socketio.SocketIOServer;
+import com.corundumstudio.socketio.annotation.OnEvent;
 import dev.jacobandersen.cams.game.dto.ChangeGameSettingsDto;
 import dev.jacobandersen.cams.game.dto.JoinGameDto;
 import dev.jacobandersen.cams.game.dto.UpdateGameDecksDto;
@@ -16,9 +19,7 @@ import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.annotation.SendToUser;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.PathVariable;
 
-import java.net.SocketException;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,10 +27,19 @@ import java.util.UUID;
 @SendToUser("/queue/reply")
 public class GameController {
     private final GameService gameService;
+    private final SocketIOServer server;
 
     @Autowired
-    public GameController(GameService gameService) {
+    public GameController(GameService gameService, SocketIOServer server) {
         this.gameService = gameService;
+        this.server = server;
+    }
+
+    @OnEvent("hiSocketIO")
+    public void hi(SocketIOClient client, AckRequest ack) {
+        client.joinRoom("hi");
+
+        System.out.printf("hiSocketIO: ack request = %s\n", ack.isAckRequested());
     }
 
     @MessageMapping("/game/list")

@@ -1,5 +1,7 @@
 package dev.jacobandersen.cams.game.config;
 
+import com.corundumstudio.socketio.*;
+import com.corundumstudio.socketio.annotation.SpringAnnotationScanner;
 import dev.jacobandersen.cams.game.features.game.GameService;
 import dev.jacobandersen.cams.game.security.websocket.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +45,15 @@ public class WsConfig implements WebSocketMessageBrokerConfigurer {
     private final CustomStompErrorHandler customStompErrorHandler;
     private final WsSessionManager wsSessionManager;
 
+    @Value("${application.frontend-origin}")
+    private String frontendOrigin;
+
+    @Value("${app.wss.host}")
+    private String wssHost;
+
+    @Value("${app.wss.port}")
+    private short wssPort;
+
     @Autowired
     public WsConfig(WsHandshakeInterceptor wsHandshakeInterceptor, CustomStompErrorHandler customStompErrorHandler, WsSessionManager wsSessionManager, GameService gameService) {
         this.wsHandshakeInterceptor = wsHandshakeInterceptor;
@@ -51,8 +62,37 @@ public class WsConfig implements WebSocketMessageBrokerConfigurer {
         this.gameService = gameService;
     }
 
-    @Value("${application.frontend-origin}")
-    private String frontendOrigin;
+    @Bean
+    public SocketIOServer socketIOServer() {
+        final SocketConfig socketConfig = new SocketConfig();
+        socketConfig.setReuseAddress(true);
+
+        final var config = new com.corundumstudio.socketio.Configuration();
+        config.setHostname(wssHost);
+        config.setPort(wssPort);
+        config.setSocketConfig(socketConfig);
+        config.setAuthorizationListener(new AuthorizationListener() {
+            @Override
+            public AuthorizationResult getAuthorizationResult(HandshakeData handshakeData) {
+                handshakeData.
+                handshakeData.getAuthToken()
+            }
+        });
+
+        final SocketIOServer server = new SocketIOServer(config);
+        server.addNamespace("/").addAuthTokenListener((authToken, client) -> {
+            return new AuthTokenResult()
+        });
+
+        server.start();
+
+        return server;
+    }
+
+    @Bean
+    public SpringAnnotationScanner springAnnotationScanner(SocketIOServer socketIOServer) {
+        return new SpringAnnotationScanner(socketIOServer);
+    }
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
